@@ -1185,8 +1185,10 @@ button:disabled {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
   margin-bottom: 12px; color: var(--fg-m); font-size: 0.78rem;
 }
-.old-task-review-action { margin-bottom: 12px; }
+.old-task-review-action { display: flex; align-items: center; justify-content: flex-end; margin-bottom: 12px; }
 .old-task-review-action button { min-height: 44px; }
+.streak-day-setting { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--fg-m); }
+.streak-day-setting select { min-height: 36px; }
 #old-task-months {
   width: 74px; min-height: 38px; padding: 6px 8px;
   background: var(--bg-el); color: var(--fg); border: 1px solid var(--border);
@@ -2164,6 +2166,19 @@ button:disabled {
   padding: 0;
 }
 
+.app-header > .streak-status {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  color: var(--fg);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.streak-icon { font-size: 1.05rem; line-height: 1; }
+.streak-status[data-quality="partial"] { opacity: 0.72; }
+
 .view-switch {
   display: flex;
   align-items: center;
@@ -2256,6 +2271,13 @@ button:disabled {
   .mobile-taskbar {
     grid-template-columns: minmax(0, 1fr) 48px 48px;
   }
+}
+
+@media (max-width: 420px) {
+  .app-header { gap: 6px; padding-inline: 8px; }
+  .view-switch a { padding-inline: 7px; font-size: 0.75rem; }
+  .sync-badge { flex: 0 1 auto; min-width: 0; max-width: 112px; padding-inline: 6px; font-size: 0.68rem; }
+  .app-header > .streak-status { gap: 2px; font-size: 0.8rem; }
 }
 
 .snooze-dialog {

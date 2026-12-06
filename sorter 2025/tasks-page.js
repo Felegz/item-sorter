@@ -162,6 +162,7 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
       SorterRuntime.setTasks(text);
       if (previous !== text && typeof dbxRecordLocalTasksChange === 'function') dbxRecordLocalTasksChange();
       if (typeof scheduleAutosave === 'function') scheduleAutosave();
+      SorterStreak.render();
     }
 
     // --- Quick add ---
@@ -505,8 +506,8 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
       let newRaw;
       try {
         // Both directions share the completion rule (x on write, x/X on read).
-        // Preserve this page's UTC date policy and all other task metadata.
-        const today = new Date().toISOString().slice(0, 10);
+        // All completion actions use the account's chosen calendar-day mode.
+        const today = SorterStreak.today();
         newRaw = TaskListOperations.setTaskCompletion(t._raw, willComplete, { completionDate: today });
       } catch (error) {
         // A textless completed line must not disappear during saveItems().
@@ -1099,6 +1100,7 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
         }
         items = items.filter(t => !archived.has(t) || archived.get(t) !== t._raw || !t.complete);
         saveItems();
+        SorterStreak.recordArchived(completed.map(t => archived.get(t)), Boolean(useDropbox));
         render();
       } catch (_) {
         alert('Архивирование не завершено. Проверьте список и архив перед повтором.');

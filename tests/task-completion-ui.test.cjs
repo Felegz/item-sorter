@@ -4,16 +4,20 @@ const vm = require('node:vm');
 
 const html = require('./helpers/task-page-source.cjs')();
 const start = html.indexOf('    function toggleDone(');
-const end = html.indexOf('\n    function ', start + 1);
+const end = html.indexOf('\n    async function ', start + 1);
 assert.ok(start >= 0 && end > start, 'the actual page handler must be tested');
 const fixedInstant = '2026-10-05T23:30:00-07:00';
 class FixedDate extends Date {
   constructor(...args) { super(...(args.length ? args : [fixedInstant])); }
+  getFullYear() { return 2026; }
+  getMonth() { return 9; }
+  getDate() { return 5; }
 }
 const context = vm.createContext({ console, Date: FixedDate });
 for (const file of ['markers.js', 'task-format.js', 'task-list-operations.js']) {
   vm.runInContext(fs.readFileSync(`sorter 2025/${file}`, 'utf8'), context, { filename: file });
 }
+context.SorterStreak = { today: () => context.TaskListOperations.localIsoDate() };
 let savedText;
 let saves = 0;
 let renders = 0;
@@ -45,7 +49,7 @@ const sourceLines = [
   'IGNORED TASKS (2026.09.11)',
   original,
 ];
-const expectedDate = '2026-10-06'; // UTC day, not the local date in the timestamp.
+const expectedDate = '2026-10-05'; // The shared date provider is stubbed to this local day.
 
 for (const target of [0, 2, 10]) {
   context.items = sourceLines.map(raw => ({ ...context.parseLine(raw), _ignored: false }));
@@ -93,4 +97,4 @@ assert.equal(warnings.length, 2);
 assert.ok(warnings.every(args => args[2] === 'warning'));
 assert.match(html, /onchange="toggleDone\(\$\{idx\}\)"/);
 assert.match(html, /<button onclick="toggleDone\(\$\{idx\}\)">/);
-console.log('PASS completion handler: lowercase x, legacy X undo, UTC date, metadata, sections and no task loss');
+console.log('PASS completion handler: lowercase x, legacy X undo, shared date, metadata, sections and no task loss');

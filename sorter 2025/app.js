@@ -662,6 +662,7 @@ async function filterTasksUI() {
   const { decisions } = await filterTasks(candidates.map(entry => entry.line));
   const { year, month, day } = getDateParts();
   const today = `${year}-${month}-${day}`;
+  const completionDay = SorterStreak.today();
   const decisionsByEntry = new Map(candidates.map((entry, index) => [
     `${entry.listName}:${entry.listIndex}`,
     decisions[index],
@@ -677,7 +678,9 @@ async function filterTasksUI() {
       if (!decision) return [line]; // completed tasks never enter the dialog
       if (decision.action === 'include') return [decision.text];
       if (decision.action === 'done') {
-        return [TaskListOperations.setTaskCompletion(decision.text, true, { completionDate: today })];
+        return [TaskListOperations.setTaskCompletion(
+          TaskListOperations.setTaskCompletion(decision.text, false), true,
+          { completionDate: completionDay })];
       }
       if (decision.action === 'ignore') newlyIgnored.push(decision.text);
       return []; // ignore moves the task; delete is an explicit removal

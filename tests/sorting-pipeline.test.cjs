@@ -70,6 +70,7 @@ function createRuntime() {
       setTasks: value => localStorage.setItem('tasks', value),
       withMode: value => value,
     },
+    SorterStreak: { today: () => '2026-09-10' },
     Event: class Event {
       constructor(type, options) {
         this.type = type;

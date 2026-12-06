@@ -103,6 +103,7 @@ c.SorterRuntime = {
   isDeveloperMode: true,
   withMode(input) { const url = new URL(input, 'http://127.0.0.1:4173/'); url.searchParams.set('mode', 'developer'); return url.pathname + url.search; },
 };
+c.SorterStreak = { today: () => c.todayStr() };
 let readDraft;
 c.SorterUnsavedChanges = { register(name, read) { readDraft = read; }, confirmDiscard: async () => true };
 c.window = { location: { href: '', search: '?from=tasks&mode=developer' }, addEventListener(name, callback) { loadPage = callback; }, scrollTo() {} };

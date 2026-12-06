@@ -41,6 +41,7 @@ c.document = { getElementById(id) {
   return elements.get(id);
 }};
 c.SorterRuntime = {getTasks:()=>stored,setTasks:text=>{stored=text;},isDeveloperMode:true};
+c.SorterStreak = { today: () => c.TaskListOperations.localIsoDate() };
 c.SorterUnsavedChanges = {register(){},confirmDiscard:async()=>true};
 c.window = {addEventListener(){},scrollTo(){}};
 const inline = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(s=>s.trim()).at(-1);

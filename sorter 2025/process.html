@@ -377,6 +377,7 @@
 <script src="markers.js?v=20260911-ignored-filter"></script>
 <script src="task-format.js?v=20261122-date-labels"></script>
 <script src="task-list-operations.js?v=20261009-due-fields"></script>
+<script src="streak.js?v=20261206-streak-compact"></script>
   <script src="gtd-task-tools.js?v=20261011-review-reminder"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script src="unsaved-changes.js?v=20260917-gtd"></script>
@@ -635,7 +636,7 @@ function showOutput(action) {
   if (action === 'trash') {
     title='Отметить сделанной';
     line = TaskListOperations.setTaskCompletion(
-      TaskGtd.prepareOutput(S.task, S.originalTask, t), true, { completionDate: t });
+      TaskGtd.prepareOutput(S.task, S.originalTask, t), true, { completionDate: SorterStreak.today() });
   } else if (action === 'someday') {
     title='Когда-нибудь'; line=S.task + ' +someday-maybe';
   } else if (action === 'ref') {
@@ -756,7 +757,9 @@ function addToList() {
     const editedOutput = el('out-line').textContent.trim();
     // The trash branch means "done" even if its editable preview lost the x prefix.
     const output = S.resultAction === 'trash'
-      ? TaskListOperations.setTaskCompletion(editedOutput, true, { completionDate: todayStr() })
+      ? TaskListOperations.setTaskCompletion(
+        TaskListOperations.setTaskCompletion(editedOutput, false), true,
+        { completionDate: SorterStreak.today() })
       : editedOutput;
     // A heart explicitly edited in the result wins over the earlier answer.
     const color = TaskGtd.taskColor(output) || S.priority;
