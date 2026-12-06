@@ -11,6 +11,8 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
     let autoSearchEdited = false;
     let autoSearchQuery = '';
     let sortMode = 'order', searchQ = '';
+    // Display-only preferences. The saved task document keeps its own section order.
+    const sortDirections = { proj: 'asc', pri: 'asc', due: 'asc', date: 'desc', text: 'asc' };
     let showIgnored = false, showFuture = false, rightClickedIdx = -1;
     const collapsedSections = new Set(); // хранит _raw маркеров свёрнутых секций
     let editingIdx = -1;          // индекс задачи в режиме редактирования (-1 = нет)
@@ -228,6 +230,7 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
 
     function getSorted(list) {
       if (sortMode === 'order') return list; // сохраняем естественный порядок
+      const direction = sortDirections[sortMode] === 'desc' ? -1 : 1;
 
       if (sortMode === 'proj') {
         // Группируем по +проект с синтетическими заголовками секций
@@ -245,7 +248,9 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
           }
         }
         const result = [];
-        for (const proj of Object.keys(groups).sort()) {
+        const projectNames = Object.keys(groups).sort();
+        if (direction === -1) projectNames.reverse();
+        for (const proj of projectNames) {
           result.push({ _sectionHeader: true, _synthetic: true, _raw: '\x00proj:' + proj,
             _label: '+' + proj, _ignored: false, complete: false, priority: null, contexts: null, projects: null });
           result.push(...groups[proj]);
@@ -259,17 +264,22 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
       }
 
       return list.slice().sort((a, b) => {
-        if (sortMode === 'pri') return priOrd(a.priority) - priOrd(b.priority);
+        // Missing metadata stays last in both directions; tied tasks keep their
+        // original order instead of jumping when the view direction changes.
+        if (sortMode === 'pri') {
+          if (!a.priority || !b.priority) return Number(!a.priority) - Number(!b.priority);
+          return direction * (priOrd(a.priority) - priOrd(b.priority));
+        }
         if (sortMode === 'due') {
-          const da = a._due || '9999-99-99', db = b._due || '9999-99-99';
-          return da < db ? -1 : da > db ? 1 : 0;
+          if (!a._due || !b._due) return Number(!a._due) - Number(!b._due);
+          return direction * (a._due < b._due ? -1 : a._due > b._due ? 1 : 0);
         }
         if (sortMode === 'date') {
-          const da = a.date ? a.date.getTime() : 0;
-          const db = b.date ? b.date.getTime() : 0;
-          return db - da;
+          if (!a.date || !b.date) return Number(!a.date) - Number(!b.date);
+          return direction * (a.date.getTime() - b.date.getTime());
         }
-        return (a.text || '').localeCompare(b.text || '', 'ru');
+        if (!a.text || !b.text) return Number(!a.text) - Number(!b.text);
+        return direction * a.text.localeCompare(b.text, 'ru');
       });
     }
 
@@ -776,8 +786,34 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
       };
     });
 
-    // Sort
-    document.getElementById('sort').onchange = e => { sortMode = e.target.value; render(); };
+    // Sort the current view only. Both screen sizes share the same controls.
+    const sortDirectionSelect = document.getElementById('sort-direction');
+    const sortDirectionControl = document.getElementById('sort-direction-control');
+    const directionLabels = {
+      proj: ['Проекты А → Я', 'Проекты Я → А'],
+      pri: ['Приоритет A → Z', 'Приоритет Z → A'],
+      due: ['Ранние сроки сначала', 'Поздние сроки сначала'],
+      date: ['Старые сначала', 'Новые сначала'],
+      text: ['Текст А → Я', 'Текст Я → А'],
+    };
+    function updateSortDirectionControl() {
+      const labels = directionLabels[sortMode];
+      sortDirectionControl.hidden = !labels;
+      if (!labels) return;
+      sortDirectionSelect.options[0].textContent = labels[0];
+      sortDirectionSelect.options[1].textContent = labels[1];
+      sortDirectionSelect.value = sortDirections[sortMode];
+    }
+    document.getElementById('sort').onchange = e => {
+      sortMode = e.target.value;
+      updateSortDirectionControl();
+      render();
+    };
+    sortDirectionSelect.onchange = e => {
+      sortDirections[sortMode] = e.target.value;
+      render();
+    };
+    updateSortDirectionControl();
 
     // Clear filters
     document.getElementById('clear-filters').onclick = clearAllFilters;

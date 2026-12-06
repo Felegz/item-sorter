@@ -12,6 +12,8 @@
   --primary-h: #22c55e;
   --border:  hsl(240, 33%, 22%);
   --border-h: hsl(240, 33%, 27%);
+  --mobile-bar-bg: hsl(210, 20%, 20%);
+  --mobile-bar-border: hsl(210, 20%, 34%);
   --radius:  0.375rem;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -213,6 +215,13 @@ h1 { flex: 1; font-size: 1.25rem; font-weight: 600; }
   cursor: pointer;
   font-family: inherit;
 }
+.controls .sort-control {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.controls [hidden] { display: none !important; }
 #clear-filters {
   margin-left: auto;
   background: transparent;
@@ -1966,6 +1975,17 @@ button:disabled {
     font-size: 0.8rem;
   }
 
+  .mobile-tools-panel .controls .sort-control {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+
+  .mobile-tools-panel .controls .sort-control select {
+    width: 100%;
+    min-width: 0;
+  }
+
   .mobile-tools-panel .controls select,
   .mobile-tools-panel .controls button {
     min-height: 38px;
@@ -1997,20 +2017,21 @@ button:disabled {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: center;
     gap: 6px;
-    border-top: 1px solid var(--border);
-    background: var(--bg-card);
+    border-top: 1px solid var(--mobile-bar-border);
+    background: var(--mobile-bar-bg);
+    box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.3);
   }
 
   .mobile-taskbar a,
   .mobile-taskbar button {
     min-width: 0;
-    min-height: 42px;
+    min-height: 48px;
     margin: 0;
     padding: 0;
     border: 0;
     border-radius: var(--radius);
     box-shadow: none;
-    color: var(--fg-muted);
+    color: var(--fg);
     background: transparent;
     transform: none;
   }
@@ -2021,14 +2042,7 @@ button:disabled {
     align-items: center;
     justify-content: center;
     flex-direction: column;
-    gap: 2px;
     text-decoration: none;
-  }
-
-  .mobile-taskbar-action > span:not(.mobile-filter-count) {
-    font-size: 0.68rem;
-    line-height: 1.15;
-    white-space: nowrap;
   }
 
   .mobile-taskbar .mobile-taskbar-add {
@@ -2039,8 +2053,8 @@ button:disabled {
   }
 
   .mobile-taskbar .mobile-taskbar-add svg {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
   }
 
   .mobile-taskbar button[aria-expanded="true"] {
