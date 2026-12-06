@@ -75,22 +75,27 @@ assert.deepEqual([...queryTerms('купить И хлеб ИЛИ @дом -мол
 const filterStart = source.indexOf('    function getFiltered()');
 const filterEnd = source.indexOf('    function getSorted(', filterStart);
 assert(filterStart >= 0 && filterEnd > filterStart);
-function filtered(autoMode, searchQ) {
+function filtered(autoMode, searchQ, autoSearchEdited = false, autoSearchQuery = '') {
   return vm.runInNewContext(`${source.slice(filterStart, filterEnd)}\ngetFiltered()`, {
-    autoMode, searchQ, searchMatches, SorterAutoContext: AutoContext,
-    items: [task('Первое', ['ПК']), task('Второе', ['город'])],
+    autoMode, searchQ, autoSearchEdited, autoSearchQuery, searchMatches, SorterAutoContext: AutoContext,
+    items: [task('Первое', ['ПК']), task('Второе', ['город']), task('Третье', ['ПК'])],
     sortMode: 'order', tab: 'active', showIgnored: false, showFuture: false,
     TaskListOperations: { localIsoDate: () => '2026-10-30' },
     priF: null, ctxF: new Set(['ноут', 'дом']), contextOperator: 'or',
     projF: null, hashtagF: null,
   });
 }
-assert.equal(filtered(true, homeAnd).length, 1);
+assert.equal(filtered(true, homeAnd).length, 2);
 assert.equal(filtered(true, homeAnd)[0]._raw, 'Первое');
 assert.equal(filtered(false, '').length, 0);
+assert.equal(filtered(true, 'Третье ИЛИ Второе', true, homeAnd).length, 1,
+  'manual OR terms cannot admit a task outside AUTO');
+assert.equal(filtered(true, 'Третье ИЛИ Второе', true, homeAnd)[0]._raw, 'Третье');
+assert.equal(filtered(true, '', true, homeAnd).length, 2,
+  'clearing manual search still keeps the AUTO subset');
 
 // The browser's native clear changes the search input value and fires input.
-// That path must also mark AUTO as manually edited, without a second button.
+// That path must leave AUTO active, without a second clear button.
 const searchWiringStart = source.indexOf('    // Search');
 const searchWiringEnd = source.indexOf('    // Mobile command bar', searchWiringStart);
 assert(searchWiringStart >= 0 && searchWiringEnd > searchWiringStart);
@@ -112,7 +117,7 @@ searchInput.value = '';
 searchEvents.get('search')();
 assert.equal(searchWiring.searchQ, '');
 assert.equal(searchWiring.autoSearchEdited, true);
-assert.equal(searchWiring.ctxF.size, 0);
+assert.equal(searchWiring.ctxF.size, 2);
 searchInput.oninput();
 assert.equal(searchWiring.searchQ, '', 'input after search is a no-op for the same value');
 
@@ -149,16 +154,16 @@ bannerContext.renderAutoContextBanner();
 assert.equal(banner.hidden, false);
 assert.equal(help.hidden, false);
 assert.equal(help.href, '/?mode=developer');
-assert.match(summary.textContent, /Устройство: ПК; место: дом не задан; режим: И/);
+assert.equal(summary.textContent, 'ПК, дом не задан');
 exit.onclick();
 assert.equal(exitDestination, '/tasks.html?mode=developer');
 bannerContext.autoContextState = { contexts: ['ноут', 'дом'], location: 'home' };
 bannerContext.renderAutoContextBanner();
 assert.equal(help.hidden, true);
-assert.match(summary.textContent, /Устройство: ПК; место: дом; режим: И/);
+assert.equal(summary.textContent, 'ПК, дом (И)');
 bannerContext.autoSearchEdited = true;
 bannerContext.renderAutoContextBanner();
-assert.match(summary.textContent, /Поиск изменён вручную/);
+assert.equal(summary.textContent, 'ПК, дом (И)', 'manual search does not turn off AUTO');
 
 const autoStart = source.indexOf('    function updateAutoSearchQuery(');
 const autoEnd = source.indexOf('    const originalRender = render;', autoStart);
@@ -169,7 +174,7 @@ function autoRuntime() {
   let resolveLocation;
   const location = new Promise(resolve => { resolveLocation = resolve; });
   const context = vm.createContext({
-    autoMode: true, autoSearchEdited: false, searchQ: '',
+    autoMode: true, autoSearchEdited: false, autoSearchQuery: '', searchQ: '',
     ctxF: new Set(), contextOperator: 'and', autoContextState: null,
     SorterAutoContext: {
       ...AutoContext,
@@ -184,10 +189,10 @@ function autoRuntime() {
     initAutoContextMode,
     edit(query) {
       autoSearchEdited = true;
-      ctxF.clear();
       searchQ = query;
       document.getElementById('search').value = query;
-    }
+    },
+    state() { return { contexts: [...ctxF], autoSearchQuery, searchQ }; },
   })`, context);
   return { api, input, resolveLocation };
 }
@@ -206,5 +211,7 @@ function autoRuntime() {
   edited.resolveLocation({ contexts: ['ноут', 'дом'], location: 'home', error: null });
   await editedRun;
   assert.equal(edited.input.value, 'мой запрос');
+  assert.equal(edited.api.state().autoSearchQuery, homeAnd);
+  assert.equal(edited.api.state().contexts.join(','), 'ноут,дом');
   console.log('task search tests passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1053,9 +1053,10 @@ button:disabled {
 }
 
 .auto-context-exit {
+  width: 30px;
   min-height: 30px;
   margin: -4px -4px -4px 0;
-  padding: 0 9px;
+  padding: 0;
   border: 1px solid var(--border);
   border-radius: 7px;
   background: var(--bg-el);
@@ -1063,6 +1064,17 @@ button:disabled {
   font-size: 0.75rem;
   line-height: 1;
   cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.auto-context-exit svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 
 .auto-home-help {
@@ -1982,7 +1994,7 @@ button:disabled {
     min-height: calc(60px + env(safe-area-inset-bottom));
     padding: 6px max(10px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-right));
     display: grid;
-    grid-template-columns: 48px minmax(124px, 1fr) 48px 48px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: center;
     gap: 6px;
     border-top: 1px solid var(--border);
@@ -2004,29 +2016,25 @@ button:disabled {
   }
 
   .mobile-taskbar-action {
-    display: grid;
-    place-items: center;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 2px;
     text-decoration: none;
   }
 
-  .mobile-taskbar-action span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
+  .mobile-taskbar-action > span:not(.mobile-filter-count) {
+    font-size: 0.68rem;
+    line-height: 1.15;
     white-space: nowrap;
   }
 
   .mobile-taskbar .mobile-taskbar-add {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 0 16px;
+    padding: 0 8px;
     background: var(--primary);
     color: #0d1117;
-    font-size: 0.88rem;
     font-weight: 700;
   }
 
@@ -2045,13 +2053,26 @@ button:disabled {
     background: var(--primary-hover);
   }
 
+  .mobile-filter-count:not([hidden]) {
+    position: absolute;
+    top: 0;
+    left: calc(50% + 13px);
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #0d1117;
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+  }
+
   body[data-mobile-panel="tools"] {
     overflow: hidden;
   }
 
-  body[data-mobile-panel="tools"] .task-add-fab {
-    display: none;
-  }
 }
 
 /* Compact sync status replaces the page title and the full-size sync action. */
@@ -2254,7 +2275,7 @@ button:disabled {
   .sync-badge { min-height: 30px; padding: 0 8px; font-size: 0.74rem; }
 
   .mobile-taskbar {
-    grid-template-columns: minmax(0, 1fr) 48px 48px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -2301,7 +2322,6 @@ button:disabled {
   body.mobile-editor-active[data-mobile-editor-layout="task"] .app-header,
   body.mobile-editor-active[data-mobile-editor-layout="task"] .mobile-taskbar,
   body.mobile-editor-active[data-mobile-editor-layout="task"] .mobile-scrim,
-  body.mobile-editor-active[data-mobile-editor-layout="task"] .task-add-fab,
   body.mobile-editor-active[data-mobile-editor-layout="task"] .tasks-app main > :not(#list),
   body.mobile-editor-active[data-mobile-editor-layout="task"] #list > :not(.editing) {
     display: none !important;
@@ -2386,51 +2406,13 @@ button:disabled {
   }
 }
 
-.task-add-fab { display: none; }
 .add-bar .add-cancel { display: none; }
 
 /* Mobile capture is a reusable mobile-editor layout, not a separate form. */
 @media (max-width: 760px) {
-  .task-add-fab {
-    width: 54px;
-    height: 54px;
-    min-height: 54px;
-    position: fixed;
-    right: max(14px, env(safe-area-inset-right));
-    bottom: calc(72px + env(safe-area-inset-bottom));
-    z-index: 101;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: var(--primary);
-    color: #0c1812;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  }
-
-  .task-add-fab svg {
-    width: 24px;
-    height: 24px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-  }
-
-  .task-add-fab[aria-expanded="true"] {
-    background: var(--primary-h);
-  }
-
-  .mobile-taskbar {
-    grid-template-columns: repeat(2, 52px);
-    justify-content: center;
-  }
-
   body.mobile-editor-active[data-mobile-editor-layout="capture"] .app-header,
   body.mobile-editor-active[data-mobile-editor-layout="capture"] .mobile-taskbar,
   body.mobile-editor-active[data-mobile-editor-layout="capture"] .mobile-scrim,
-  body.mobile-editor-active[data-mobile-editor-layout="capture"] .task-add-fab,
   body.mobile-editor-active[data-mobile-editor-layout="capture"] .tasks-app main > :not(.add-bar) {
     display: none !important;
   }
@@ -2503,11 +2485,12 @@ button:disabled {
   body.mobile-editor-active[data-mobile-editor-layout="search"] .app-header,
   body.mobile-editor-active[data-mobile-editor-layout="search"] .mobile-taskbar,
   body.mobile-editor-active[data-mobile-editor-layout="search"] .mobile-scrim,
-  body.mobile-editor-active[data-mobile-editor-layout="search"] .task-add-fab,
   body.mobile-editor-active[data-mobile-editor-layout="search"] .add-bar,
   body.mobile-editor-active[data-mobile-editor-layout="search"] .search-hint,
   body.mobile-editor-active[data-mobile-editor-layout="search"] .tasks-tabs-row,
+  body.mobile-editor-active[data-mobile-editor-layout="search"] .auto-context-banner,
   body.mobile-editor-active[data-mobile-editor-layout="search"] .mobile-tools-panel,
+  body.mobile-editor-active[data-mobile-editor-layout="search"] .old-task-review-action,
   body.mobile-editor-active[data-mobile-editor-layout="search"] #ignored-toggle {
     display: none !important;
   }
@@ -2571,6 +2554,22 @@ button:disabled {
   body.mobile-editor-active[data-mobile-editor-layout="search"] #list > * {
     flex-shrink: 0;
   }
+}
+
+@media (max-width: 760px) {
+  .auto-context-banner {
+    grid-template-columns: auto minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px;
+    padding: 5px 6px 5px 10px;
+    font-size: 0.76rem;
+  }
+
+  .auto-context-key { letter-spacing: 0; }
+  #auto-context-summary { overflow-wrap: normal; }
+  .auto-context-exit { width: 44px; min-height: 44px; margin: 0; }
+  .auto-home-help { margin: 0 0 2px; }
 }
 
 /* Desktop task workspace: compact controls leave room for the task queue. */

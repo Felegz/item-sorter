@@ -23,7 +23,7 @@
   <script src="ai-exchange.js?v=20260906-ai-bridge"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="icons.js?v=20261124-search-filter"></script>
-  <link rel="stylesheet" href="tasks.css?v=20261124-search-filter" />
+  <link rel="stylesheet" href="tasks.css?v=20261206-mobile-auto" />
   <link rel="stylesheet" href="task-format.css?v=20261008-merge" />
   <link rel="stylesheet" href="task-dialog.css?v=20261021-all-modes" />
 </head>
@@ -83,9 +83,9 @@
   </div>
 
   <div class="auto-context-banner" id="auto-context-banner" hidden aria-live="polite">
-    <span class="auto-context-key">Автофильтр</span>
+    <span class="auto-context-key">AUTO</span>
     <span id="auto-context-summary"></span>
-    <button type="button" id="auto-context-exit" class="auto-context-exit" aria-label="Выключить автофильтр" title="Выключить автофильтр">Выключить</button>
+    <button type="button" id="auto-context-exit" class="auto-context-exit" aria-label="Выключить автофильтр" title="Выключить автофильтр"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <a id="auto-home-help" class="auto-home-help" href="/" hidden>Дом не задан. Задать координаты: Список → Ещё инструменты</a>
   </div>
 
@@ -171,25 +171,25 @@
 
   </main>
 
-  <button type="button" class="task-add-fab" data-mobile-panel="add" aria-controls="add-input" aria-expanded="false" aria-label="Добавить задачу" title="Добавить задачу">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-  </button>
-
   <button type="button" class="mobile-scrim" aria-label="Закрыть панель" data-mobile-close hidden></button>
   <nav class="mobile-taskbar" aria-label="Действия со списком">
     <button type="button" class="mobile-taskbar-action" data-mobile-panel="search" aria-controls="search" aria-expanded="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
       <span>Поиск</span>
     </button>
+    <button type="button" class="mobile-taskbar-action mobile-taskbar-add" data-mobile-panel="add" aria-controls="add-input" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span>Добавить</span>
+    </button>
     <button type="button" class="mobile-taskbar-action" data-mobile-panel="tools" aria-controls="mobile-tools-panel" aria-expanded="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
-      <span>Ещё</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+      <span>Настроить</span><span id="mobile-filter-count" class="mobile-filter-count" hidden></span>
     </button>
   </nav>
   </div>
 
   <!-- Classic blocking script: keep globals shared with the Dropbox integration below. -->
-  <script src="tasks-page.js?v=20261124-search-filter"></script>
+  <script src="tasks-page.js?v=20261206-mobile-auto"></script>
   <script src="task-version-comparison.js?v=20261008-merge"></script>
   <script src="dropbox.js?v=20261124-sync-labels"></script>
   <script src="ai-dropbox.js?v=20260906-ai-bridge"></script>

@@ -9,6 +9,7 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
     let contextOperator = SorterAutoContext.getContextOperator(localStorage, autoMode ? 'and' : 'or');
     let autoContextState = null;
     let autoSearchEdited = false;
+    let autoSearchQuery = '';
     let sortMode = 'order', searchQ = '';
     let showIgnored = false, showFuture = false, rightClickedIdx = -1;
     const collapsedSections = new Set(); // хранит _raw маркеров свёрнутых секций
@@ -187,6 +188,10 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
     // --- Filter & sort ---
 
     function getFiltered() {
+      // The visible manual query narrows AUTO; it never replaces its device/place rule.
+      const activeQuery = autoMode && autoSearchEdited && autoSearchQuery
+        ? (searchQ.trim() ? `(${autoSearchQuery}) И (${searchQ})` : autoSearchQuery)
+        : searchQ;
       if (sortMode === 'order') {
         // Естественный порядок: заголовки секций всегда включаем, задачи — фильтруем
         return items.filter(t => {
@@ -200,7 +205,7 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
           if (!autoMode && !SorterAutoContext.matchesSelectedContexts(t.contexts, ctxF, contextOperator)) return false;
           if (projF && !(t.projects && t.projects.includes(projF))) return false;
           if (hashtagF && !(t._hashtags && t._hashtags.includes(hashtagF))) return false;
-          if (searchQ && !searchMatches(t, searchQ)) return false;
+          if (activeQuery && !searchMatches(t, activeQuery)) return false;
           return true;
         });
       }
@@ -217,7 +222,7 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
       );
       if (projF) list = list.filter(t => t.projects && t.projects.includes(projF));
       if (hashtagF) list = list.filter(t => t._hashtags && t._hashtags.includes(hashtagF));
-      if (searchQ) list = list.filter(t => searchMatches(t, searchQ));
+      if (activeQuery) list = list.filter(t => searchMatches(t, activeQuery));
       return list;
     }
 
@@ -290,6 +295,11 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
           + Number(Boolean(projF)) + Number(Boolean(hashtagF));
         filterCount.hidden = selectedCount === 0;
         filterCount.textContent = selectedCount;
+        const mobileCount = document.getElementById('mobile-filter-count');
+        if (mobileCount) {
+          mobileCount.hidden = selectedCount === 0;
+          mobileCount.textContent = selectedCount;
+        }
       }
 
       // Ignored toggle button
@@ -671,7 +681,7 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
     function setCtx(c) {
       if (ctxF.has(c)) ctxF.delete(c);
       else ctxF.add(c);
-      updateAutoSearchQuery(true);
+      updateAutoSearchQuery();
       render();
     }
     function setProj(p) { projF = projF === p ? null : p; render(); }
@@ -686,6 +696,7 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
       ctxF.clear();
       if (autoMode && autoContextState) autoContextState.contexts.forEach(context => ctxF.add(context));
       searchQ = '';
+      autoSearchEdited = false;
       const si = document.getElementById('search');
       si.value = '';
       updateAutoSearchQuery(true);
@@ -773,7 +784,7 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
 
     document.getElementById('context-match-mode').onchange = event => {
       contextOperator = SorterAutoContext.setContextOperator(localStorage, event.target.value);
-      updateAutoSearchQuery(true);
+      updateAutoSearchQuery();
       render();
     };
 
@@ -785,7 +796,7 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
     const searchHint  = document.querySelector('.search-hint');
     searchInput.oninput = () => {
       if (searchQ === searchInput.value) return;
-      if (autoMode) { autoSearchEdited = true; ctxF.clear(); }
+      if (autoMode) autoSearchEdited = true;
       searchQ = searchInput.value;
       render();
     };
@@ -827,7 +838,10 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
         button.setAttribute('aria-expanded', String(button.dataset.mobilePanel === next));
       });
       if (next === 'add') requestAnimationFrame(() => addInput.focus());
-      if (next === 'search') requestAnimationFrame(() => searchInput.focus());
+      if (next === 'search') requestAnimationFrame(() => {
+        searchInput.focus();
+        if (autoMode && !autoSearchEdited) searchInput.select();
+      });
     }
 
     mobilePanelButtons.forEach(button => {
@@ -1329,24 +1343,17 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
       const summary = document.getElementById('auto-context-summary');
       if (!banner || !summary || !autoMode) return;
       banner.hidden = false;
-      if (autoSearchEdited) {
-        summary.textContent = searchQ
-          ? 'Поиск изменён вручную. Автофильтр всё ещё включён.'
-          : 'Поиск очищен вручную. Автофильтр всё ещё включён.';
-        if (autoContextState?.error) summary.textContent += ` ${autoContextState.error}`;
-      } else {
-        const deviceContext = autoContextState?.contexts?.[0]
-          || SorterAutoContext.detectDeviceContext(navigator, window.innerWidth);
-        const device = deviceContext === 'ноут' ? 'ПК' : 'телефон';
-        const location = autoContextState?.location;
-        const place = location === 'home' ? 'дом'
-          : location === 'away' ? 'город'
-          : location === 'loading' ? 'определяю место'
-          : location === 'unset' ? 'дом не задан'
-          : 'место недоступно';
-        summary.textContent = `Устройство: ${device}; место: ${place}; режим: ${contextOperator === 'and' ? 'И' : 'ИЛИ'}`;
-        if (autoContextState?.error) summary.textContent += `. ${autoContextState.error}`;
-      }
+      const deviceContext = autoContextState?.contexts?.[0]
+        || SorterAutoContext.detectDeviceContext(navigator, window.innerWidth);
+      const device = deviceContext === 'ноут' ? 'ПК' : 'телефон';
+      const location = autoContextState?.location;
+      const place = location === 'home' ? 'дом'
+        : location === 'away' ? 'город'
+        : location === 'loading' ? 'определяю место'
+        : location === 'unset' ? 'дом не задан'
+        : 'место недоступно';
+      summary.textContent = `${device}, ${place}${autoContextState?.contexts?.length > 1 ? ` (${contextOperator === 'and' ? 'И' : 'ИЛИ'})` : ''}`;
+      if (autoContextState?.error) summary.textContent += `. ${autoContextState.error}`;
       const homeHelp = document.getElementById('auto-home-help');
       if (homeHelp) {
         homeHelp.hidden = autoContextState?.location !== 'unset';
@@ -1361,9 +1368,11 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
 
     function updateAutoSearchQuery(force = false) {
       // Geolocation may answer after the user starts typing. Preserve that query.
-      if (!autoMode || (autoSearchEdited && !force)) return;
+      if (!autoMode) return;
+      autoSearchQuery = SorterAutoContext.buildAutoSearchQuery(ctxF, contextOperator);
+      if (autoSearchEdited && !force) return;
       autoSearchEdited = false;
-      searchQ = SorterAutoContext.buildAutoSearchQuery(ctxF, contextOperator);
+      searchQ = autoSearchQuery;
       const input = document.getElementById('search');
       input.value = searchQ;
     }
@@ -1383,11 +1392,9 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
         navigatorLike: navigator,
         viewportWidth: window.innerWidth,
       });
-      if (!autoSearchEdited) {
-        ctxF.clear();
-        autoContextState.contexts.forEach(context => ctxF.add(context));
-        updateAutoSearchQuery();
-      }
+      ctxF.clear();
+      autoContextState.contexts.forEach(context => ctxF.add(context));
+      updateAutoSearchQuery();
       renderAutoContextBanner();
       render();
     }
