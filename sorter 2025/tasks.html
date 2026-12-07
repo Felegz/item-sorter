@@ -18,13 +18,13 @@
   <script src="task-format.js?v=20261122-date-labels"></script>
   <script src="task-dialog.js?v=20261021-all-modes"></script>
   <script src="task-age.js?v=20261009-task-age"></script>
-  <script src="task-list-operations.js?v=20261009-due-fields"></script>
+  <script src="task-list-operations.js?v=20261207-capture-meta"></script>
   <script src="streak.js?v=20261206-streak-compact"></script>
   <script src="gtd-task-tools.js?v=20261011-review-reminder"></script>
   <script src="ai-exchange.js?v=20260906-ai-bridge"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <script src="icons.js?v=20261124-search-filter"></script>
-  <link rel="stylesheet" href="tasks.css?v=20261207-streak-sort" />
+  <script src="icons.js?v=20261207-capture-meta"></script>
+  <link rel="stylesheet" href="tasks.css?v=20261207-capture-meta" />
   <link rel="stylesheet" href="task-format.css?v=20261008-merge" />
   <link rel="stylesheet" href="task-dialog.css?v=20261021-all-modes" />
 </head>
@@ -59,6 +59,11 @@
       <label class="sr-only" for="add-input">Новая задача</label>
       <textarea id="add-input" rows="1" data-mobile-editor data-mobile-editor-layout="capture" data-task-text-input placeholder="Новая задача"></textarea>
       <div id="ac-drop" class="ac-drop" style="display:none"></div>
+    </div>
+    <div class="add-tools" role="group" aria-label="Параметры новой задачи">
+      <button type="button" id="add-hashtag-btn" class="add-tool" aria-label="Добавить хештег" title="Добавить хештег"><span data-sorter-icon="hash"></span></button>
+      <button type="button" id="add-due-btn" class="add-tool" aria-label="Указать срок" title="Указать срок"><span data-sorter-icon="calendar-days"></span></button>
+      <output id="add-due-label" class="add-due-label" for="add-due-btn" hidden></output>
     </div>
     <button type="button" id="add-cancel" class="add-cancel">Отмена</button>
     <button id="add-btn" title="Добавить (Enter)">Добавить</button>
@@ -206,7 +211,7 @@
   </div>
 
   <!-- Classic blocking script: keep globals shared with the Dropbox integration below. -->
-  <script src="tasks-page.js?v=20261207-streak-sort"></script>
+  <script src="tasks-page.js?v=20261207-capture-meta"></script>
   <script src="task-version-comparison.js?v=20261008-merge"></script>
   <script src="dropbox.js?v=20261124-sync-labels"></script>
   <script src="ai-dropbox.js?v=20260906-ai-bridge"></script>

@@ -21,6 +21,16 @@ const operations = context.TaskListOperations;
     operations.prepareNewTask('Задача #важно', { today: '2026-09-07', dueDate: '2026-09-15' }),
     '2026-09-07 Задача #важно due:2026-09-15'
   );
+  assert.equal(
+    operations.prepareNewTask('Задача #один due:2026-09-14', {
+      today: '2026-09-07', hashtags: ['два', 'один'], dueDate: '2026-09-15',
+    }),
+    '2026-09-07 Задача #один #два due:2026-09-15'
+  );
+  assert.equal(
+    operations.prepareNewTask('Задача due:2026-09-14', { today: '2026-09-07', dueDate: '' }),
+    '2026-09-07 Задача'
+  );
 
   const existingMarker = operations.insertTaskIntoInbox([
     'SORTED (2026.09.01)',
@@ -44,6 +54,40 @@ const operations = context.TaskListOperations;
     '',
     'Старая вторая',
   ].join('\n'));
+
+  const captured = operations.insertTasksIntoInbox([
+    'Старая',
+    'INBOX SORTED',
+    'Отсортирована',
+    'SORTED (2026.09.01)',
+    'x 2026-09-06 Выполнена',
+    'PARTIALLY SORTED (2026.09.01)',
+    'Старая',
+    'IGNORED TASKS (2026.09.01)',
+    'Игнорируемая',
+  ], ['Первая @дом', 'Вторая #важно', 'Первая @дом'], { today: '2026-09-07' });
+  assert.deepEqual(Array.from(captured.tasks), [
+    '2026-09-07 Первая @дом',
+    '2026-09-07 Вторая #важно',
+    '2026-09-07 Первая @дом',
+  ]);
+  assert.equal(captured.markerCreated, false);
+  assert.equal(captured.text, [
+    ...captured.tasks.flatMap(task => [task, '']),
+    'Старая', '',
+    'INBOX SORTED', 'Отсортирована', '',
+    'SORTED (2026.09.01)', 'x 2026-09-06 Выполнена', '',
+    'PARTIALLY SORTED (2026.09.01)', 'Старая', '',
+    'IGNORED TASKS (2026.09.01)', 'Игнорируемая',
+  ].join('\n'));
+  assert.throws(() => operations.insertTasksIntoInbox(['Старая'], ['Новая', 'SORTED (2026.09.01)']), /marker/);
+  const allTagged = operations.insertTasksIntoInbox(['Старая'], ['Первая #один', 'Вторая #два'], {
+    today: '2026-09-07', hashtags: ['один', 'два'], dueDate: '2026-09-15',
+  });
+  assert.deepEqual(Array.from(allTagged.tasks), [
+    '2026-09-07 Первая #один #два due:2026-09-15',
+    '2026-09-07 Вторая #два #один due:2026-09-15',
+  ]);
 
   const dated = operations.assignMissingCreationDates([
     'Без даты @дома',

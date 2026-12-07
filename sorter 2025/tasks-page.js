@@ -178,10 +178,10 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
       loadItems();
     }
 
-    function addTask(text, options = {}) {
-      const result = TaskListOperations.insertTaskIntoInbox(
+    function addTasks(lines, options = {}) {
+      const result = TaskListOperations.insertTasksIntoInbox(
         items.map(item => item._raw),
-        text,
+        lines,
         options,
       );
       replaceTaskDocument(result.text);
@@ -895,22 +895,90 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
 
     // Quick-add: the list operation adds a todo.txt creation date and inserts into inbox.
     const addInput = document.getElementById('add-input');
+    const addDueButton = document.getElementById('add-due-btn');
+    const addDueLabel = document.getElementById('add-due-label');
+    // null means no toolbar override; an empty string explicitly clears due:.
+    let captureDueDate = null;
+    function showCaptureDueDate() {
+      const hasDate = Boolean(captureDueDate);
+      addDueButton.classList.toggle('has-value', hasDate);
+      addDueButton.setAttribute('aria-label', hasDate ? `Срок: ${captureDueDate}` : 'Указать срок');
+      addDueButton.title = hasDate ? `Срок: ${captureDueDate}` : 'Указать срок';
+      addDueLabel.hidden = !hasDate;
+      addDueLabel.value = hasDate ? captureDueDate.split('-').reverse().join('.') : '';
+      addDueLabel.textContent = addDueLabel.value;
+    }
+    document.getElementById('add-hashtag-btn').onclick = () => {
+      const start = addInput.selectionStart;
+      const end = addInput.selectionEnd;
+      const before = addInput.value.slice(0, start);
+      const after = addInput.value.slice(end);
+      const token = `${before && !/\s$/.test(before) ? ' ' : ''}#${after && !/^\s/.test(after) ? ' ' : ''}`;
+      addInput.setRangeText(token, start, end, 'end');
+      const caret = start + token.indexOf('#') + 1;
+      addInput.setSelectionRange(caret, caret);
+      addInput.focus();
+      _acUpdate(addInput, document.getElementById('ac-drop'));
+    };
+    addDueButton.onclick = async () => {
+      const firstLine = addInput.value.split(/\r\n|\r|\n/).find(line => line.trim()) || 'Задача';
+      const currentDue = captureDueDate === null
+        ? TaskFormat.parseTaskLine(firstLine).dueDate || '' : captureDueDate;
+      addInput.blur();
+      const choice = await chooseTaskDueDate(currentDue, firstLine);
+      if (choice === null) return;
+      captureDueDate = choice;
+      showCaptureDueDate();
+    };
     function closeQuickAdd() {
       setMobilePanel('');
       document.activeElement?.blur();
     }
 
-    function submitQuickAdd() {
-      if (!addInput.value.trim()) return;
-      addTask(addInput.value);
-      addInput.value = '';
-      if (window.matchMedia('(max-width: 760px)').matches) {
-        closeQuickAdd();
+    let quickAddSubmitting = false;
+    async function submitQuickAdd() {
+      if (quickAddSubmitting || !addInput.value.trim()) return;
+      quickAddSubmitting = true;
+      try {
+        const lines = addInput.value.split(/\r\n|\r|\n/).map(line => line.trim()).filter(Boolean);
+        const hashtags = [...new Set(lines.flatMap(line => TaskFormat.parseTaskLine(line).hashtags))];
+        let captured;
+        if (lines.length > 1) {
+          addInput.blur();
+          const choice = await Swal.fire({
+            title: 'Как сохранить введённые строки?',
+            text: 'Каждую строку можно добавить отдельно или соединить все строки пробелами в одну задачу.',
+            showDenyButton: true,
+            showCancelButton: true,
+            confirmButtonText: 'Отдельные задачи',
+            denyButtonText: 'Одна задача',
+            cancelButtonText: 'Отмена',
+            buttonsStyling: false,
+            customClass: { popup: 'snooze-dialog', confirmButton: 'snooze-confirm' },
+            returnFocus: false,
+          });
+          if (!choice.isConfirmed && !choice.isDenied) return;
+          captured = choice.isConfirmed ? lines : [lines.join(' ')];
+        } else {
+          captured = lines;
+        }
+        const options = { hashtags };
+        if (captureDueDate !== null) options.dueDate = captureDueDate;
+        addTasks(captured, options);
+        addInput.value = '';
+        captureDueDate = null;
+        showCaptureDueDate();
+        if (window.matchMedia('(max-width: 760px)').matches) closeQuickAdd();
+      } catch (error) {
+        await Swal.fire({ icon: 'error', title: 'Не удалось добавить задачу', text: error.message });
+      } finally {
+        quickAddSubmitting = false;
       }
     }
     document.getElementById('add-btn').onclick = submitQuickAdd;
     addInput.onkeydown = e => {
-      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing
+        && !window.matchMedia('(max-width: 760px)').matches) {
         e.preventDefault();
         submitQuickAdd();
       }
@@ -1238,20 +1306,16 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
       // reopen the mobile keyboard before its date selection has completed.
     }
 
-    // A visible dialog replaces the transparent native date overlay: clicking
-    // a date field's text segment on desktop only focused it, not its calendar.
-    // Like snooze, defer writes until confirmation and reject a stale task index.
-    async function openTaskDueDate(idx) {
-      const task = items[idx];
-      if (!task || task._sectionHeader) return;
-      document.querySelectorAll('.task-actions[open]').forEach(menu => { menu.open = false; });
+    // Both an existing task and a new draft use the same date choice. This
+    // function chooses a date only; its caller decides whether to save a task.
+    async function chooseTaskDueDate(currentDue, taskLine) {
       const result = await Swal.fire({
         title: 'Срок задачи',
         input: 'date',
         inputLabel: 'Дата выполнения',
-        inputValue: task._due || '',
+        inputValue: currentDue || '',
         showCancelButton: true,
-        showDenyButton: Boolean(task._due),
+        showDenyButton: Boolean(currentDue),
         confirmButtonText: 'Сохранить',
         cancelButtonText: 'Отмена',
         denyButtonText: 'Убрать срок',
@@ -1260,17 +1324,27 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
         preConfirm: () => {
           const date = Swal.getInput().value;
           if (!date) { Swal.showValidationMessage('Выберите дату'); return false; }
-          try { TaskListOperations.setTaskDueDate(task._raw, date); }
+          try { TaskListOperations.setTaskDueDate(taskLine, date); }
           catch (_) { Swal.showValidationMessage('Проверьте дату'); return false; }
           return date;
         },
       });
-      if (!result.isConfirmed && !result.isDenied) return;
+      if (!result.isConfirmed && !result.isDenied) return null;
+      return result.isDenied ? '' : result.value;
+    }
+
+    // Defer writes until confirmation and reject a stale task index.
+    async function openTaskDueDate(idx) {
+      const task = items[idx];
+      if (!task || task._sectionHeader) return;
+      document.querySelectorAll('.task-actions[open]').forEach(menu => { menu.open = false; });
+      const dueDate = await chooseTaskDueDate(task._due, task._raw);
+      if (dueDate === null) return;
       if (items[idx] !== task) {
         Swal.fire('Задача изменилась', 'Откройте выбор срока заново.', 'warning');
         return;
       }
-      applyTaskDueDate(idx, result.isDenied ? '' : result.value);
+      applyTaskDueDate(idx, dueDate);
     }
 
     function applyTaskDueDate(idx, dateVal) {
@@ -1318,7 +1392,7 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
 
     function _acCurrentWord(inp) {
       const before = inp.value.slice(0, inp.selectionStart);
-      const m = before.match(/[@+][\w\u0400-\u04FF\-_]*$/);
+      const m = before.match(/[@+#][\w\u0400-\u04FF\-_]*$/);
       if (!m) return null;
       return { word: m[0], start: inp.selectionStart - m[0].length, end: inp.selectionStart };
     }
@@ -1328,9 +1402,9 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
       if (!cw) { _acClose(drop); return; }
       const prefix = cw.word[0];
       const query  = cw.word.slice(1).toLowerCase();
-      const source = prefix === '@'
-        ? [...new Set(items.filter(t => !t._sectionHeader).flatMap(t => t.contexts || []))].sort()
-        : [...new Set(items.filter(t => !t._sectionHeader).flatMap(t => t.projects  || []))].sort();
+      const tasks = items.filter(t => !t._sectionHeader);
+      const source = [...new Set(tasks.flatMap(t => prefix === '@' ? t.contexts || []
+        : prefix === '+' ? t.projects || [] : t._hashtags || []))].sort();
       _acItems = source.filter(s => s.toLowerCase().startsWith(query) ||
                                     (query.length > 1 && s.toLowerCase().includes(query)));
       if (!_acItems.length) { _acClose(drop); return; }
@@ -1356,9 +1430,12 @@ const PRI_CHIP_CLS = { A:'pri-a', B:'pri-b', C:'pri-c' };
       const cw = _acCurrentWord(inp);
       if (!cw) return;
       const prefix = inp.value[cw.start];
-      const newVal = inp.value.slice(0, cw.start) + prefix + value + ' ' + inp.value.slice(cw.end).trimStart();
+      const suffix = inp.value.slice(cw.end);
+      // Do not eat a following newline: it may separate two captured tasks.
+      const separator = !suffix || !/^\s/.test(suffix) ? ' ' : '';
+      const newVal = inp.value.slice(0, cw.start) + prefix + value + separator + suffix;
       inp.value = newVal;
-      const pos = cw.start + 1 + value.length + 1;
+      const pos = cw.start + 1 + value.length + separator.length;
       inp.setSelectionRange(pos, pos);
       _acClose(drop);
       inp.focus();

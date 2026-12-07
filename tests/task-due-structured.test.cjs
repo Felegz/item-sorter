@@ -41,7 +41,7 @@ console.log('PASS due dates before GTD/source fields, replacement, clearing and 
 
 const page = require('./helpers/task-page-source.cjs')();
 function extract(name) {
-  const start = page.indexOf(`    ${name === 'openTaskDueDate' ? 'async ' : ''}function ${name}(`);
+  const start = page.indexOf(`    ${['chooseTaskDueDate', 'openTaskDueDate'].includes(name) ? 'async ' : ''}function ${name}(`);
   assert.ok(start >= 0);
   const end = page.indexOf('\n    function ', start + 1);
   return page.slice(start, end);
@@ -67,6 +67,7 @@ function extract(name) {
   });
   let saves = 0, warnings = 0, selectedDate = '', validation = '', dialog;
   let result = {}, replaceWhileOpen = false;
+  vm.runInContext(extract('chooseTaskDueDate'), state);
   vm.runInContext(extract('openTaskDueDate'), state);
   vm.runInContext(extract('applyTaskDueDate'), state);
   function reset(date = null) {

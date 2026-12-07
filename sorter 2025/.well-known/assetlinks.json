@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.felegz.pomogator",
+      "sha256_cert_fingerprints": [
+        "8C:76:8F:FE:F4:31:D7:8B:76:99:25:AC:D2:22:BC:21:DD:EE:9E:F8:F7:FF:B3:A5:1F:D4:DF:CF:EE:46:BA:93"
+      ]
+    }
+  }
+]

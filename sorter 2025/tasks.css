@@ -2754,3 +2754,62 @@ button:disabled {
   .secondary-tools-content { display: flex; flex-wrap: wrap; gap: 7px; }
   .secondary-tools-content .task-age-settings { width: 100%; margin: 4px 0 0; }
 }
+
+/* Capture metadata uses the same icons and date dialog as task actions. */
+.add-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.add-bar .add-tools .add-tool {
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  height: var(--task-top-control-height);
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-card);
+  color: var(--fg-m);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+.add-bar .add-tools .add-tool:hover,
+.add-bar .add-tools .add-tool.has-value {
+  background: var(--bg-el);
+  color: var(--fg);
+  border-color: var(--border-h);
+  box-shadow: none;
+}
+.add-due-label {
+  min-width: 0;
+  font-size: 0.76rem;
+  color: var(--fg-m);
+  white-space: nowrap;
+}
+.add-due-label[hidden] { display: none; }
+
+@media (max-width: 760px) {
+  .add-bar .add-input-wrap { grid-column: 1; grid-row: 1; }
+  .add-bar .add-tools { grid-column: 1 / -1; grid-row: 2; }
+  .add-bar #add-btn { grid-column: 2; grid-row: 1; }
+  body.mobile-editor-active[data-mobile-editor-layout="capture"] .add-bar {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+  body.mobile-editor-active[data-mobile-editor-layout="capture"] .add-tools {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  body.mobile-editor-active[data-mobile-editor-layout="capture"] .add-bar .add-tools .add-tool {
+    flex-basis: 44px;
+    width: 44px;
+    min-width: 44px;
+  }
+  body.mobile-editor-active[data-mobile-editor-layout="capture"] .add-bar .add-cancel,
+  body.mobile-editor-active[data-mobile-editor-layout="capture"] .add-bar #add-btn {
+    grid-row: 3;
+  }
+}

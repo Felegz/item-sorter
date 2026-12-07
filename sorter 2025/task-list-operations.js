@@ -98,9 +98,13 @@
 
     const task = taskFormat.parseTaskLine(raw);
     if (!task.creationDate) task.creationDate = localIsoDate(options.today || options.now);
-    if (options.dueDate) {
-      if (!ISO_DATE_RE.test(options.dueDate)) throw new TypeError('dueDate must use YYYY-MM-DD');
-      task.dueDate = options.dueDate;
+    if (options.hashtags) {
+      if (!Array.isArray(options.hashtags)) throw new TypeError('hashtags must be an array');
+      task.hashtags = [...new Set([...task.hashtags, ...options.hashtags])];
+    }
+    if (Object.hasOwn(options, 'dueDate')) {
+      if (options.dueDate && !ISO_DATE_RE.test(options.dueDate)) throw new TypeError('dueDate must use YYYY-MM-DD');
+      task.dueDate = options.dueDate || null;
     }
     return taskFormat.serializeTaskLine(task);
   }
@@ -111,15 +115,29 @@
    * previous document remains below the inbox.
    */
   function insertTaskIntoInbox(documentInput, rawTask, options = {}) {
+    const result = insertTasksIntoInbox(documentInput, [rawTask], options);
+    return Object.freeze({
+      task: result.tasks[0],
+      markerCreated: result.markerCreated,
+      lines: result.lines,
+      text: result.text,
+    });
+  }
+
+  /** Capture several lines in one document write, preserving their input order. */
+  function insertTasksIntoInbox(documentInput, rawTasks, options = {}) {
+    if (!Array.isArray(rawTasks) || !rawTasks.length) {
+      throw new TypeError('At least one task is required');
+    }
     const today = localIsoDate(options.today || options.now);
-    const task = prepareNewTask(rawTask, { ...options, today });
+    const tasks = rawTasks.map(rawTask => prepareNewTask(rawTask, { ...options, today }));
     const existing = documentEntries(documentInput);
     const markerCreated = !existing.some(line => markers.isSorted(line));
-    const lines = [task];
+    const lines = [...tasks];
     if (markerCreated) lines.push(markers.makeSorted(...markerDateParts(today)));
     lines.push(...existing);
     return Object.freeze({
-      task,
+      tasks: Object.freeze(tasks),
       markerCreated,
       lines: Object.freeze(lines),
       text: formatList(lines),
@@ -327,6 +345,7 @@
     localIsoDate,
     prepareNewTask,
     insertTaskIntoInbox,
+    insertTasksIntoInbox,
     assignMissingCreationDates,
     setTaskCompletion,
     setTaskDueDate,

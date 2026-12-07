@@ -10,3 +10,12 @@
 /ai-worker/config.json
 /ai-worker/worker-state.json
 /ai-worker/worker.lock
+
+# Android build output and local machine settings.
+/android-app/.gradle/
+/android-app/.gradle-user/
+/android-app/.idea/
+/android-app/build/
+/android-app/app/build/
+/android-app/local.properties
+/android-app/dist/
