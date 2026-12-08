@@ -22,6 +22,15 @@ function harness() {
       if (message) dialogs.push({ message });
       if (options.title === 'Сравнение версий') {
         await onDialog();
+        if (options.confirmButtonText === 'Сохранить общий список') {
+          if (mergeDecisions !== null && Object.keys(mergeDecisions).some(id => id.startsWith('conflict:'))) {
+            return { isConfirmed: true, value: options.preConfirm() };
+          }
+          if (mergeDecisions !== null && !options.html.includes('data-threeway-id')) {
+            return { isConfirmed: true, value: options.preConfirm() };
+          }
+          return mergeDecisions !== null || choice.isConfirmed || choice.isDenied ? { isDenied: true } : {};
+        }
         return mergeDecisions !== null ? { isConfirmed: true }
           : choice.isConfirmed || choice.isDenied ? { isDenied: true } : {};
       }
@@ -30,8 +39,9 @@ function harness() {
       if (options.title === 'Что оставить') return { isConfirmed: true, value: options.preConfirm() };
       if (options.title === 'Сохранить общий список?') return { isConfirmed: true };
       return {};
-    }, getHtmlContainer: () => ({ querySelectorAll: () => Object.entries(mergeDecisions || {})
-      .map(([mergeId, value]) => ({ dataset: { mergeId }, value })) }),
+    }, getHtmlContainer: () => ({ querySelectorAll: selector => Object.entries(mergeDecisions || {})
+      .map(([id, value]) => ({ dataset: selector.includes('threeway')
+        ? { threewayId: id } : { mergeId: id }, value })) }),
     showValidationMessage: message => { throw new Error(message); } },
     async fetch(url, options) {
       const args = JSON.parse(options.headers['Dropbox-API-Arg'] || options.body || '{}');
@@ -107,7 +117,7 @@ async function run() {
   assert.equal(cmp.finalizeMerge(cmp.createMergePlan(result)).kept, 2);
   result = cmp.compare('Задача один\n', 'Задача один\n\n', null, null);
   assert.equal(result.onlyLocal.length + result.onlyCloud.length, 0);
-  assert.match(cmp.render(result), /пустые строки/);
+  assert.match(cmp.render(result), /пустых строках/);
   result = cmp.compare('<img src=x onerror=alert(1)>', '', null, null);
   assert(!cmp.render(result).includes('<img'));
   assert(cmp.render(result).includes('&lt;img'));
@@ -171,9 +181,33 @@ async function run() {
   assert.equal(h.memory.get('tasks'), completedCloud.text);
   assert.equal(h.calls[3].body, completedCloud.text);
   assert.match(h.dialogs.find(dialog => dialog.title === 'Сравнение версий').html,
-    /На устройстве: активна\. В облаке: выполнена/);
-  assert.match(h.dialogs.find(dialog => dialog.title === 'Что оставить').html,
-    /Предложено не включать: статус этой задачи изменён/);
+    /<strong>1<\/strong> сделано/);
+  assert.equal(h.dialogs.filter(dialog => dialog.title === 'Что оставить').length, 0,
+    'one-sided completion needs no per-row choice');
+
+  // A clean three-way merge uses one short decision and the same conditional
+  // Dropbox write path as the older manual flow.
+  h = harness(); h.merge();
+  h.memory.set('tasks', 'Локальная новая\n\nБаза');
+  h.memory.set('dbx_last_tasks', 'База');
+  const cloudAdd = { ...cloud, text: 'Облачная новая\n\nx 2026-10-08 База' };
+  h.responses.push(cloudAdd, archive, cloudAdd, { status: 200, json: { rev: 'merged' } });
+  assert.equal(await h.context.dbxResolveConflict(), true);
+  assert.equal(h.dialogs.filter(dialog => dialog.title === 'Сравнение версий').length, 1);
+  assert.equal(h.dialogs.filter(dialog => dialog.title === 'Что оставить').length, 0);
+  assert.equal(h.calls[3].args.mode.update, 'shown');
+  assert.equal(h.calls[3].args.strict_conflict, true);
+  assert.equal(h.calls[3].body, 'Локальная новая\n\nОблачная новая\n\nx 2026-10-08 База');
+
+  h = harness(); h.merge({ 'conflict:0': 'cloud' });
+  h.memory.set('tasks', 'Локальная формулировка');
+  h.memory.set('dbx_last_tasks', 'Исходная формулировка');
+  const cloudEdit = { ...cloud, text: 'Облачная формулировка' };
+  h.responses.push(cloudEdit, archive, cloudEdit, { status: 200, json: { rev: 'merged' } });
+  assert.equal(await h.context.dbxResolveConflict(), true);
+  assert.equal(h.calls[3].body, 'Облачная формулировка');
+  assert.equal(h.dialogs.filter(dialog => dialog.title === 'Что оставить').length, 0,
+    'only the overlapping change is decided in the short dialog');
 
   // Cancel: only downloads, zero mutation including backups and sync metadata.
   h = harness(); h.responses.push(cloud, archive);
